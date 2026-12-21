@@ -4,11 +4,11 @@
 import Foundation
 
 enum WebViewHLSSolverJS {
-    static var bundledLib: String {
+    static var lib: String {
         UserDefaults.standard.string(forKey: "yt_solver_lib_js") ?? bundledLib
     }
     
-    static var  bundledCore: String {
+    static var  core: String {
         UserDefaults.standard.string(forKey: "yt_solver_core_js") ?? bundledCore
     }
 
