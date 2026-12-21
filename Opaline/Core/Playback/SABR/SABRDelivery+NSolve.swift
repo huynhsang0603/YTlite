@@ -7,24 +7,17 @@ extension SABRDelivery {
     /// not: read off a live TV session. `rn` is added per request by
     /// `SABRFetcher`; `pot` is on none of them — the token goes in the request
     /// body only.
-     static func televisionParams(_ url: URL, cpn: String, poToken: Data? = nil) -> URL {
+        static func televisionParams(_ url: URL, cpn: String, poToken: Data? = nil) -> URL {
         guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             return url
         }
-        var items = parts.queryItems ?? []
-        if !items.contains(where: { $0.name == "pot" }),
-           let poToken, !poToken.isEmpty {
-            let encoded = poToken.base64EncodedString()
-                .replacingOccurrences(of: "+", with: "-")
-                .replacingOccurrences(of: "/", with: "_")
-                .replacingOccurrences(of: "=", with: "")
-            items.append(URLQueryItem(name: "pot", value: encoded))
-        }
+        var items = (parts.queryItems ?? []).filter { $0.name != "pot" }
         items.append(URLQueryItem(name: "cpn", value: cpn))
         items.append(URLQueryItem(name: "alr", value: "yes"))
         parts.queryItems = items
         return parts.url ?? url
     }
+
 
 
     /// The TV client's streaming URL carries an `n` throttling challenge that
