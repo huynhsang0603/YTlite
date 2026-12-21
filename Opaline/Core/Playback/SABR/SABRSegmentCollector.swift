@@ -25,6 +25,8 @@ final class SABRSegmentCollector {
     private(set) var isDone = false
     private(set) var failure: Error?
     private(set) var policy: SABRPolicy?
+    private(set) var redirectURL: URL?
+
     /// What was collected, for the next request to acknowledge.
     private(set) var deliveredRange: SABRBufferedRange?
     /// Every part type the response carried, in order — the only way to see
@@ -107,7 +109,15 @@ final class SABRSegmentCollector {
             if status >= 2 {
                 AppLog.hls("sabr stream protection status: \(status)")
             }
-        case .sabrError:
+
+        case .sabrRedirect:
+        if let urlString = Protobuf.parse(part.payload).string(1),
+           let newURL = URL(string: urlString) {
+            redirectURL = newURL
+            AppLog.hls("sabr redirect -> new host")
+        }
+
+            case .sabrError:
             let fields = Protobuf.parse(part.payload)
             AppLog.hls("sabr error: fields=\(fields.keys.sorted())")
             failure = SABRError.server("server rejected the request")
