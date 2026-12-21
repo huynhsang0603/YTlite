@@ -11,11 +11,19 @@ extension HLSStreamResolver {
         case sig = "sig"
     }
 
-    static var solverBridge: String {
-        "var meriyah = (typeof lib !== 'undefined' && lib.meriyah)"
-            + " || undefined; var astring = (typeof lib !== 'undefined'"
-            + " && lib.astring) || undefined;"
+        static var solverBridge: String {
+        """
+        function require(name) {
+          if (name === 'meriyah' || name === 'astring' || name === 'lib') {
+            return typeof lib !== 'undefined' ? lib : {};
+          }
+          return {};
+        }
+        var meriyah = (typeof lib !== 'undefined' && lib.meriyah) || undefined;
+        var astring = (typeof lib !== 'undefined' && lib.astring) || undefined;
+        """
     }
+
 
     static var solverWrapper: String {
         """
