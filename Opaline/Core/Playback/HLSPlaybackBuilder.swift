@@ -282,3 +282,48 @@ private extension HLSPlaybackBuilder {
         )
     }
 }
+    static func registerMainPlaylists(
+        on loader: HLSPlaylistLoader,
+        input: BuildInput,
+        videoSegments: [SidxSegment],
+        audioSegments: [SidxSegment]
+    ) {
+        let vidFmt = input.videoFormat
+        let audFmt = input.audioFormat
+        let scheme = HLSGenerator.scheme
+        let uris = HLSGenerator.PlaylistURIs(
+            video: "\(scheme)://video.m3u8",
+            audio: "\(scheme)://audio.m3u8"
+        )
+        let codecs = "\(vidFmt.codecs),\(audFmt.codecs)"
+        let fallbackSize: (Int, Int) = {
+            switch vidFmt.itag {
+            case 137, 299: return (1_920, 1_080)
+            case 136, 298: return (1_280, 720)
+            case 135: return (854, 480)
+            case 134: return (640, 360)
+            default: return (1_280, 720)
+            }
+        }()
+        let width = vidFmt.width ?? fallbackSize.0
+        let height = vidFmt.height ?? fallbackSize.1
+        let audioPeak = HLSGenerator.peakBitrate(audioSegments, fallback: audFmt.bitrate)
+        let mainPl = HLSGenerator.mainPlaylist(
+            bandwidth: HLSGenerator.peakBitrate(videoSegments, fallback: vidFmt.bitrate)
+                + audioPeak,
+            codecs: codecs,
+            resolution: "\(width)x\(height)",
+            uris: uris
+        )
+        loader.register(path: "master.m3u8", content: mainPl)
+        let audioOnlyPl = HLSGenerator.audioOnlyMainPlaylist(
+            audioCodecs: audFmt.codecs,
+            audioBandwidth: audioPeak,
+            audioPlaylistURI: uris.audio
+        )
+        loader.register(
+            path: "audio-master.m3u8",
+            content: audioOnlyPl
+        )
+    }
+}
