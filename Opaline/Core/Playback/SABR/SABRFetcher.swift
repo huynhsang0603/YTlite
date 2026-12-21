@@ -98,22 +98,21 @@ final class SABRFetcher {
         }
         send(request, completion: completion)
     }
-
     private func send(
         _ request: SABRSegmentRequest,
+        retryCount: Int = 0,
         completion: @escaping (Result<Data, Error>) -> Void
     ) {
         let collector = SABRSegmentCollector(request: request)
         let started = Date()
         transport.stream(httpRequest(for: request), cancellationToken: nil) { [weak self] chunk in
             self?.consume(chunk, with: collector)
-            // Stop the moment the segment is whole: the rest of the response is
-            // the stream running on past what this request was about.
             return !collector.isDone
         } completion: { [weak self] result in
-            self?.finish(result, collector: collector, started: started, completion: completion)
+            self?.finish(result, collector: collector, retryCount: retryCount, started: started, completion: completion)
         }
     }
+
 
     /// A refusal never reaches the SABR protocol: googlevideo rejected the URL
     /// itself. Not logged with the URL — that carries the po token — but its
@@ -134,9 +133,10 @@ final class SABRFetcher {
         collector.append(chunk)
     }
 
-    private func finish(
+        private func finish(
         _ result: Result<HTTPResponse, Error>,
         collector: SABRSegmentCollector,
+        retryCount: Int,
         started: Date,
         completion: @escaping (Result<Data, Error>) -> Void
     ) {
@@ -158,11 +158,11 @@ final class SABRFetcher {
             completion(.failure(failure))
             return
         }
-               guard let data = collector.segment else {
-            if attempt < 3, collector.policy?.playbackCookie != nil {
-                let delay = Double(collector.policy?.backoffMs ?? 0) / 1_000
-                DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + delay) { [weak self] in
-                    self?.send(collector.request, attempt: attempt + 1, completion: completion)
+        guard let data = collector.segment else {
+            if retryCount < 3, collector.policy?.playbackCookie != nil {
+                let wait = Double(collector.policy?.backoffMs ?? 0) / 1_000
+                DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + wait) { [weak self] in
+                    self?.send(collector.request, retryCount: retryCount + 1, completion: completion)
                 }
                 return
             }
@@ -170,6 +170,10 @@ final class SABRFetcher {
             completion(.failure(SABRError.stalled))
             return
         }
+        let ms = Int(Date().timeIntervalSince(started) * 1_000)
+        AppLog.hls("sabr \(collector.label) -> \(data.count) B of \(collector.received) B in \(ms) ms")
+        completion(.success(data))
+    }
 
 
     private func apply(_ policy: SABRPolicy?) {
