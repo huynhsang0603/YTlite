@@ -7,11 +7,12 @@ extension InnertubeVideoSource {
     /// it; the anonymous clients are taken as they are. The token binds to
     /// what the client names, and goes on to sign every SABR request.
     func mintingTokenIfNeeded(_ completion: @escaping (String?) -> Void) {
-        guard let binding = client.attestationBinding else {
+        guard let fallbackBinding = client.attestationBinding else {
             sabrPoToken = nil
             completion(nil)
             return
         }
+        let binding = currentVideoId ?? fallbackBinding
         poTokenProvider.fetchSessionToken(
             identifier: binding, client: client.name
         ) { [weak self] result in
