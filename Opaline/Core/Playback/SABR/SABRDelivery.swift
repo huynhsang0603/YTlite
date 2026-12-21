@@ -156,10 +156,12 @@ final class SABRDelivery: StreamDelivery {
         PlaybackProgress.step("player.status.openingSABR")
         // `cpn` and `alr` because a television sends them; `cver` comes with
         // `directURL`. The token stays in the request body, where a television
-        // keeps it.
-        let signed = Self.televisionParams(
-            client.directURL(baseURL: url, poToken: nil), cpn: nonce
+               let signed = Self.televisionParams(
+            client.directURL(baseURL: url, poToken: nil),
+            cpn: nonce,
+            poToken: identity.poToken
         )
+
         Self.solvingThrottle(signed) { [weak self] solved in
             self?.openSession(request, url: solved, config: config, completion: completion)
         }
