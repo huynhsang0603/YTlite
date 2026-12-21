@@ -143,7 +143,11 @@ extension HLSStreamResolver {
 
     /// Loads the solver library once into a reused context. Must run on
     /// `solverQueue` (a `JSContext` is not thread-safe).
+      
+           /// Loads the solver library once into a reused context. Must run on
+    /// `solverQueue` (a `JSContext` is not thread-safe).
     private func sharedSolverContext() -> JSContext? {
+        updateSolverScriptsIfNeeded()
         if let context = solverContext {
             return context
         }
@@ -160,6 +164,40 @@ extension HLSStreamResolver {
         solverContext = context
         return context
     }
+
+    private func updateSolverScriptsIfNeeded() {
+        let lastUpdateKey = "yt_solver_last_update"
+        let now = Date().timeIntervalSince1970
+        if now - UserDefaults.standard.double(forKey: lastUpdateKey) < 21600 {
+            return
+        }
+        UserDefaults.standard.set(now, forKey: lastUpdateKey)
+
+        let base = "https://raw.githubusercontent.com/huynhsang0603/YTlite/refs/heads/main/solver"
+        fetchScript("\(base)/yt.solver.lib.min.js", key: "yt_solver_lib_js", check: "meriyah")
+        fetchScript("\(base)/yt.solver.core.min.js", key: "yt_solver_core_js", check: "jsc")
+    }
+
+    private func fetchScript(_ urlStr: String, key: String, check: String) {
+        guard let url = URL(string: urlStr) else { return }
+        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+            guard let data,
+                  let text = String(data: data, encoding: .utf8),
+                  text.contains(check) else {
+                return
+            }
+            self?.solverQueue.async {
+                if UserDefaults.standard.string(forKey: key) != text {
+                    UserDefaults.standard.set(text, forKey: key)
+                    self?.solverContext = nil
+                    AppLog.player("hlsResolve: updated \(key) from GitHub")
+                }
+            }
+        }.resume()
+    }
+
+
+
 
     /// Runs on `solverQueue`. Reuses the shared context and reclaims the garbage
     /// from parsing the (multi-MB) player JS after each solve so the JS heap
