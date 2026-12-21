@@ -4,6 +4,18 @@
 import Foundation
 
 enum WebViewHLSSolverJS {
+    static var lib: String {
+        UserDefaults.standard.string(forKey: "yt_solver_lib_js") ?? bundledLib
+    }
+    
+    static var core: String {
+        UserDefaults.standard.string(forKey: "yt_solver_core_js") ?? bundledCore
+    }
+
+
+
+
+    
     static let lib = #####"""
 /*!
  * SPDX-License-Identifier: Unlicense
