@@ -158,17 +158,19 @@ final class SABRFetcher {
             completion(.failure(failure))
             return
         }
-        guard let data = collector.segment else {
+               guard let data = collector.segment else {
+            if attempt < 3, collector.policy?.playbackCookie != nil {
+                let delay = Double(collector.policy?.backoffMs ?? 0) / 1_000
+                DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + delay) { [weak self] in
+                    self?.send(collector.request, attempt: attempt + 1, completion: completion)
+                }
+                return
+            }
             AppLog.hls("sabr \(collector.noMediaLine)")
             completion(.failure(SABRError.stalled))
             return
         }
-        let ms = Int(Date().timeIntervalSince(started) * 1_000)
-        AppLog.hls(
-            "sabr \(collector.label) -> \(data.count)B of \(collector.received)B in \(ms)ms"
-        )
-        completion(.success(data))
-    }
+
 
     private func apply(_ policy: SABRPolicy?) {
         guard let policy else {
