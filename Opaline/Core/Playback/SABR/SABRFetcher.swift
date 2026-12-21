@@ -41,7 +41,7 @@ final class SABRFetcher {
     }
 
     private let transport: HTTPTransport
-    private var currentURL: URL và trong init(...)
+    private var currentURL: URL
     let ustreamerConfig: Data
     let identity: SABRIdentity
 
