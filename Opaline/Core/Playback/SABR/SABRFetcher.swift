@@ -41,7 +41,7 @@ final class SABRFetcher {
     }
 
     private let transport: HTTPTransport
-    let url: URL
+    private var currentURL: URL và trong init(...)
     let ustreamerConfig: Data
     let identity: SABRIdentity
 
@@ -62,7 +62,7 @@ final class SABRFetcher {
         identity: SABRIdentity
     ) {
         self.transport = transport
-        self.url = url
+        self.currentURL = url
         self.ustreamerConfig = ustreamerConfig
         self.identity = identity
     }
@@ -141,6 +141,12 @@ final class SABRFetcher {
         completion: @escaping (Result<Data, Error>) -> Void
     ) {
         apply(collector.policy)
+                if let newURL = collector.redirectURL {
+        lock.lock()
+        currentURL = newURL
+        lock.unlock()
+    }
+
         if let range = collector.deliveredRange {
             lock.lock()
             lastSegment[collector.request.format.itag] = range
@@ -159,7 +165,8 @@ final class SABRFetcher {
             return
         }
         guard let data = collector.segment else {
-            if retryCount < 3, collector.policy?.playbackCookie != nil {
+                if retryCount < 3, (collector.policy?.playbackCookie != nil || collector.redirectURL != nil) {
+
                 let wait = Double(collector.policy?.backoffMs ?? 0) / 1_000
                 DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + wait) { [weak self] in
                     self?.send(collector.request, retryCount: retryCount + 1, completion: completion)
@@ -208,14 +215,18 @@ final class SABRFetcher {
         )
     }
 
-    private func httpRequest(for request: SABRSegmentRequest) -> HTTPRequest {
+       private func httpRequest(for request: SABRSegmentRequest) -> HTTPRequest {
         let state = stateFor(request)
+        lock.lock()
+        let activeURL = currentURL
+        lock.unlock()
         var headers = [HTTPHeader.contentType: "application/x-protobuf"]
         headers[HTTPHeader.userAgent] = identity.client.userAgent
         return HTTPRequest(
             method: .post,
             // The streaming URL always carries a query, so appending is safe.
-            url: URL(string: "\(url.absoluteString)&rn=\(state.number)") ?? url,
+            url: URL(string: "\(activeURL.absoluteString)&rn=\(state.number)") ?? activeURL,
+
             headers: headers,
             body: SABRRequest.segment(
                 ustreamerConfig: ustreamerConfig,
