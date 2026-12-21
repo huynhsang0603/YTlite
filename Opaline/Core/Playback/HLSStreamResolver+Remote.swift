@@ -2,70 +2,7 @@ import Foundation
 
 // MARK: - Remote n/sig solving (iOS 12/13 fallback)
 
-    private func sharedSolverContext() -> JSContext? {
-        updateSolverScriptsIfNeeded()
-        if let context = solverContext {
-            return context
-        }
-        guard let context = JSContext() else {
-            return nil
-        }
-        context.exceptionHandler = { _, value in
-            AppLog.player("hlsResolve: JS exception \(value?.toString() ?? "")")
-        }
-        context.evaluateScript(WebViewHLSSolverJS.lib)
-        context.evaluateScript(Self.solverBridge)
-        context.evaluateScript(WebViewHLSSolverJS.core)
-        context.evaluateScript(Self.solverWrapper)
-        solverContext = context
-        return context
-    }
-
-    private func updateSolverScriptsIfNeeded() {
-        let lastUpdateKey = "yt_solver_last_update"
-        let now = Date().timeIntervalSince1970
-        // Kiểm tra cập nhật mỗi 6 tiếng (21600 giây) để tránh tải lại liên tục
-        if now - UserDefaults.standard.double(forKey: lastUpdateKey) < 21600 {
-            return
-        }
-        UserDefaults.standard.set(now, forKey: lastUpdateKey)
-
-        let libURL = URL(string: "https://raw.githubusercontent.com/huynhsang0603/YTlite/refs/heads/main/solver/yt.solver.lib.min.js")!
-        let coreURL = URL(string: "https://raw.githubusercontent.com/huynhsang0603/YTlite/refs/heads/main/solver/yt.solver.core.min.js")!
-
-        let group = DispatchGroup()
-        var newLib: String?
-        var newCore: String?
-
-        group.enter()
-        URLSession.shared.dataTask(with: libURL) { data, _, _ in
-            if let data, let text = String(data: data, encoding: .utf8), text.contains("meriyah") {
-                newLib = text
-            }
-            group.leave()
-        }.resume()
-
-        group.enter()
-        URLSession.shared.dataTask(with: coreURL) { data, _, _ in
-            if let data, let text = String(data: data, encoding: .utf8), text.contains("jsc") {
-                newCore = text
-            }
-            group.leave()
-        }.resume()
-
-        group.notify(queue: solverQueue) { [weak self] in
-            guard let newLib, let newCore else { return }
-            let oldLib = UserDefaults.standard.string(forKey: "yt_solver_lib_js")
-            let oldCore = UserDefaults.standard.string(forKey: "yt_solver_core_js")
-            if newLib != oldLib || newCore != oldCore {
-                UserDefaults.standard.set(newLib, forKey: "yt_solver_lib_js")
-                UserDefaults.standard.set(newCore, forKey: "yt_solver_core_js")
-                // Xóa context cũ để lần giải mã tiếp theo nạp ngay bản JS mới tải về
-                self?.solverContext = nil
-                AppLog.player("hlsResolve: updated solver scripts from GitHub")
-            }
-        }
-    }
+    
 
 
 extension HLSStreamResolver {
