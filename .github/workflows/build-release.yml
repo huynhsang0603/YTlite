@@ -24,7 +24,7 @@ jobs:
       # project's version. Xcode stays the image default: non-default Xcodes
       # on the runner have no iOS platform installed, and downloading it per
       # run costs gigabytes.
-           - name: Disable strict SwiftLint
+      - name: Disable strict SwiftLint
         run: |
           printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/swiftlint >/dev/null
           sudo chmod +x /usr/local/bin/swiftlint
