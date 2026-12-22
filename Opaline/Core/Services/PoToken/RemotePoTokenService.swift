@@ -21,7 +21,7 @@ final class RemotePoTokenService: NSObject, PoTokenProvider, WKNavigationDelegat
 
     private let reqKey = "O43z0dpjhgX20SCx4KAo"
     private let apiKey = "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw"
-    private let solverURL = "https://githubusercontent.com"
+    private let solverURL = "https://raw.githubusercontent.com/huynhsang0603/YTlite/refs/heads/main/solver/challenge_solver.html"
 
     private var webView: WKWebView?
     private var isBooting = false
@@ -230,7 +230,7 @@ final class RemotePoTokenService: NSObject, PoTokenProvider, WKNavigationDelegat
     }
 
     private func postAttestation(method: String, body: [String: Any], completion: @escaping ([String: Any]?) -> Void) {
-        guard let url = URL(string: "https://youtube.com"),
+        guard let url = URL(string: "https://www.youtube.com/api/jnn/v1/\(method)?noauth=1"),
               let payload = try? JSONSerialization.data(withJSONObject: body) else {
             completion(nil)
             return
